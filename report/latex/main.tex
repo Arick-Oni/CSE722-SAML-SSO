@@ -28,7 +28,6 @@
 
 % ---- fill these in ----
 \newcommand{\repolink}{\url{https://github.com/Arick-Oni/CSE722-SAML-SSO}}
-\newcommand{\contribution}{\todo{what each group member did, in your own words}}
 % -----------------------
 
 \newcommand{\todo}[1]{\colorbox{yellow}{[TODO: #1]}}
@@ -46,7 +45,7 @@
 \newcommand{\shot}[3]{%
   \begin{figure}[H]\centering
   \IfFileExists{figures/shot#1.png}%
-    {\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{figures/shot#1.png}}%
+    {\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figures/shot#1.png}}%
     {\fcolorbox{black!40}{yellow!25}{\parbox{0.9\linewidth}{\vspace{8pt}\textbf{TODO, figures/shot#1.png:} #2\vspace{8pt}}}}%
   \caption{#3}\end{figure}}
 
@@ -416,9 +415,14 @@ An SP could also share one login between both services, and then Service B would
 
 \subsection{SAML messages}
 
-\shot{1}{SAML-tracer, the GET to idp.example.com/sso, SAML tab: decoded AuthnRequest.}{Decoded AuthnRequest in SAML-tracer.}
+\shot{1}{SAML-tracer, the GET to idp.example.com/sso, SAML tab: decoded AuthnRequest.}{Decoded AuthnRequest for Service A in SAML-tracer.}
 \shot{2}{SAML-tracer, same row, Parameters tab: SAMLRequest, RelayState, SigAlg and Signature.}{The AuthnRequest is signed: SigAlg and Signature parameters.}
-\shot{3}{SAML-tracer, the POST to sp.example.com/acs, SAML tab: ds:Signature and EncryptedAssertion both visible.}{Signed Response. The assertion appears only as ciphertext.}
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{figures/shot3.png}
+
+\smallskip
+\includegraphics[width=0.78\linewidth]{figures/shot3b.png}
+\caption{Signed Response for Service B. Top: start of the message, with the Response signature. Bottom: end of the same message, where the assertion is only ciphertext inside \code{EncryptedAssertion}.}\end{figure}
 
 \begin{figure}[H]\centering
 \includegraphics[height=0.78\textheight]{figures/auto-3-decrypted-assertion.png}
@@ -434,7 +438,7 @@ The XML in the last figure is printed by the SP application after decryption, so
 \caption{IdP login page shown when Service A is opened without a session. Taken in an automated Edge session.}
 \end{figure}
 \shot{4}{Service A in your browser after login, with the address bar visible.}{Service A after login.}
-\shot{5}{Service B opened from the Service A link, address bar visible, ideally with the SAML-tracer list beside it showing no /login row for the second login.}{Service B opened without a second login.}
+\shot{5}{Service B opened from the Service A link, address bar visible, ideally with the SAML-tracer list beside it showing no /login row for the second login.}{Service B opened without a second login. The SAML-tracer list has one login page, for Service A, but two AuthnRequests and two Responses.}
 
 \subsection{TLS traffic}
 
@@ -474,11 +478,9 @@ Full instructions for Windows 11 are in \code{README.md}. In short:
 \item Open \url{https://sp.example.com/service1}.
 \end{enumerate}
 
-\section{Contributions and use of an LLM}
+\section{Use of an LLM}
 
-The code, tests, setup instructions and the first draft of this report were written by Claude (Anthropic, Claude Opus 5.6, through Claude Code) from the assignment text~\cite{claude}. Claude also ran the automated tests and the automated browser session, and took the Wireshark screenshot.
-
-\contribution
+The code, tests, setup instructions and the first draft of this report were written by Claude (Anthropic, Claude Opus 5.6, through Claude Code) from the assignment text~\cite{claude}. Claude also ran the automated tests and the automated browser session, and took the screenshots. A group member signed in and operated the browser for the SAML-tracer and service page screenshots.
 
 \section{Conclusion}
 
@@ -492,7 +494,7 @@ The deployment covers all seven steps of the specification and the bonus items. 
 \bibitem{c14n} W3C, \emph{Exclusive XML Canonicalization Version 1.0}.
 \bibitem{jager} T. Jager and J. Somorovsky, ``How to Break XML Encryption'', ACM CCS 2011.
 \bibitem{libs} Software: python3-saml 1.16.0 (SAML-Toolkits), python-xmlsec 1.3.18, lxml 6.2.1, Flask 3.1.3, cheroot 11.1.2, cryptography 51.0.1.
-\bibitem{claude} Anthropic, Claude (LLM assistant). Use described in the section on contributions.
+\bibitem{claude} Anthropic, Claude (LLM assistant). Use described in the section on the use of an LLM.
 \bibitem{latex} LaTeX packages \code{msc}, \code{cryptocode} and \code{algorithm2e}, from CTAN. \url{https://ctan.org/}
 \bibitem{lectures} CSE722 lectures on federated identity management and SAML, BRAC University, 8 December 2026.
 \end{thebibliography}
