@@ -258,7 +258,7 @@ This is the request captured in the test run:
 
 \subsection{Response and assertion}
 
-The Response contains its own ID, IssueInstant, Destination, InResponseTo, Issuer and Status, then the signature, then an \code{EncryptedAssertion}. After decryption, the assertion contains:
+The Response element has the attributes ID, IssueInstant, Destination and InResponseTo. Its child elements are, in this order, Issuer, Signature, Status and \code{EncryptedAssertion}. After decryption, the assertion contains:
 
 \begin{itemize}
 \item \textbf{Subject:} a persistent NameID, and a bearer confirmation with Recipient (the ACS URL), InResponseTo and NotOnOrAfter.
@@ -321,7 +321,7 @@ Both steps are needed. The signature covers only \code{SignedInfo}, and the dige
 Decode and decompress SAMLRequest\;
 \lIf{Issuer is not the entity ID in the SP metadata}{refuse}
 \lIf{Destination is not this IdP's SSO URL}{refuse}
-\lIf{IssueInstant is older than 5 minutes or in the future}{refuse}
+\lIf{IssueInstant is more than 5 minutes in the past or more than 2 minutes in the future}{refuse}
 \lIf{the ACS URL is not in the SP metadata}{refuse}
 \lIf{the request ID was used before}{refuse}
 \eIf{the browser has a valid IdP session}{
@@ -338,21 +338,33 @@ Decode and decompress SAMLRequest\;
 \Input{SAMLResponse, RelayState, SP session cookie}
 \lIf{RelayState does not belong to a login waiting in this browser session}{refuse}
 Remove the waiting login, so that RelayState works once\;
-\lIf{the assertion is not encrypted or cannot be decrypted with the SP's private key}{refuse}
-\lIf{InResponseTo is not the ID of the request that was sent}{refuse}
-\lIf{the current time is outside NotBefore and NotOnOrAfter}{refuse}
-\lIf{Destination or Recipient is not the ACS URL}{refuse}
-\lIf{Audience is not \textnormal{https://sp.example.com}}{refuse}
-\lIf{Issuer is not \textnormal{https://idp.example.com}}{refuse}
+\lIf{the Response does not contain exactly one assertion, or the assertion is not encrypted or cannot be decrypted with the SP's private key}{refuse}
+\lIf{InResponseTo is present and is not the ID of the request that was sent}{refuse}
+\lIf{the current time is more than 5 minutes before NotBefore, or 5 minutes or more after NotOnOrAfter, in Conditions}{refuse}
+\lIf{Destination is present and does not start with the ACS URL}{refuse}
+\lIf{audiences are listed and \textnormal{https://sp.example.com} is not one of them}{refuse}
+\lIf{an Issuer is not \textnormal{https://idp.example.com}}{refuse}
+\lIf{SessionNotOnOrAfter has passed}{refuse}
+\lIf{no bearer SubjectConfirmation has an acceptable InResponseTo, Recipient and NotOnOrAfter}{refuse}
+\lIf{the Response or the assertion is not signed}{refuse}
 \lIf{the Response signature is not valid under the IdP certificate from the metadata}{refuse}
 \lIf{the assertion signature is not valid under the same certificate}{refuse}
+\lIf{InResponseTo is missing from the Response}{refuse\tcp*[f]{added by our SP}}
 \lIf{the assertion ID was used before}{refuse}
 Create the login for the service and change the session ID\;
 \caption{SP: processing a Response}
 \label{alg:sp}
 \end{algorithm}
 
-One failed check is enough to refuse the message, and no service session is created before all of them have passed. For this reason it does no harm that python3-saml checks the signatures after the other fields. For the time check, python3-saml allows five minutes of clock difference.
+One failed check is enough to refuse the message, and no service session is created before all of them have passed. For this reason it does no harm that python3-saml checks the signatures after the other fields.
+
+The algorithm lists the main checks, and most of them are made by python3-saml. Some are looser than an exact comparison:
+\begin{itemize}
+\item Destination only has to start with the ACS URL, and Recipient only has to contain it.
+\item Destination, the audience list, and the Recipient, InResponseTo and NotOnOrAfter of the SubjectConfirmation are checked only if they are present.
+\item The five-minute clock allowance applies to Conditions only. NotOnOrAfter in the SubjectConfirmation has no allowance. Our IdP sets both to the same time, so an assertion is refused as soon as it expires.
+\end{itemize}
+Our IdP always sends these fields, and the Response signature covers the whole message, so they cannot be removed or changed on the way.
 
 \section{Federation through metadata}
 
@@ -407,7 +419,7 @@ The captured browser trace shows this. Service A needed a login page and a passw
 
 \lstinputlisting[basicstyle=\ttfamily\scriptsize]{figures/browser-trace.txt}
 
-The service pages confirm it. Service B has a new assertion ID, but the same ``Password entered at'' time and the same IdP session index as Service A.
+The service pages confirm it (Figures~\ref{fig:a} and~\ref{fig:b}). Service B has a new assertion ID, but the same ``Password entered at'' time and the same IdP session index as Service A.
 
 An SP could also share one login between both services, and then Service B would open with no SAML traffic at all. Separate logins were chosen so that the second request really goes through the IdP, as it would if the two services belonged to different SPs.
 
@@ -424,12 +436,22 @@ An SP could also share one login between both services, and then Service B would
 \includegraphics[width=0.78\linewidth]{figures/shot3b.png}
 \caption{Signed Response for Service B. Top: start of the message, with the Response signature. Bottom: end of the same message, where the assertion is only ciphertext inside \code{EncryptedAssertion}.}\end{figure}
 
+The Response for Service A has the same structure. This is the message from the automated session, decoded and indented. Long base64 values are shortened to \code{[...]}:
+
+\lstinputlisting[basicstyle=\ttfamily\scriptsize]{figures/response-a-short.xml}
+
+The SP decrypts the assertion and shows the released attributes:
+
 \begin{figure}[H]\centering
-\includegraphics[height=0.78\textheight]{figures/auto-3-decrypted-assertion.png}
-\caption{A login at the SP: released attributes, and the assertion with its signature after decryption. Taken in an automated Edge session.}
+\includegraphics[width=0.8\linewidth]{figures/auto-3-attributes.png}
+\caption{Service A after the login in the automated Edge session: released attributes and login details.}\label{fig:a}
 \end{figure}
 
-The XML in the last figure is printed by the SP application after decryption, so that the inner signature can be shown in this report. In the SAML messages that pass through the browser, the assertion is only ciphertext. The setting \code{show\_decrypted\_assertion} turns this view off.
+This is the assertion inside that Response after decryption, with the IdP's inner signature. It is indented and shortened in the same way:
+
+\lstinputlisting[basicstyle=\ttfamily\scriptsize]{figures/assertion-a-short.xml}
+
+The SP application can also print this XML on the service page, for this report. In the SAML messages that pass through the browser, the assertion is only ciphertext. The setting \code{show\_decrypted\_assertion} turns the view off.
 
 \subsection{SSO to both services}
 
@@ -438,13 +460,22 @@ The XML in the last figure is printed by the SP application after decryption, so
 \caption{IdP login page shown when Service A is opened without a session. Taken in an automated Edge session.}
 \end{figure}
 \shot{4}{Service A in your browser after login, with the address bar visible.}{Service A after login.}
-\shot{5}{Service B opened from the Service A link, address bar visible, ideally with the SAML-tracer list beside it showing no /login row for the second login.}{Service B opened without a second login. The SAML-tracer list has one login page, for Service A, but two AuthnRequests and two Responses.}
+\shot{5}{Service B opened from the Service A link, address bar visible, ideally with the SAML-tracer list beside it showing no /login row for the second login.}{Service B opened without a second login. The SAML-tracer list has one login page, for Service A, but two AuthnRequests and two Responses. Session cookie values are covered.}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{figures/auto-4-attributes.png}
+\caption{Service B in the same automated Edge session as Figure~\ref{fig:a}. ``Password entered at'' and the IdP session index are the same as for Service A; the AuthnRequest ID and assertion ID are new.}\label{fig:b}
+\end{figure}
 
 \subsection{TLS traffic}
 
 \shot{6}{Wireshark, filter: tls and (ip.addr == 127.0.0.2 or ip.addr == 127.0.0.3). Show Client Hello, Server Hello and Application Data.}{TLS traffic between the browser and both servers, captured during the automated session.}
 
 Wireshark shows the server name in the Client Hello and then only encrypted Application Data. The connection uses TLS 1.3, which also encrypts the server certificate, so the certificate does not appear in the capture. A search of the capture file from the automated session for the username found nothing.
+
+The certificates were read from the two running servers with \code{openssl s\_client}. Each server has its own certificate, and both verify against the lab CA:
+
+\lstinputlisting[basicstyle=\ttfamily\scriptsize]{figures/tls-certificates.txt}
 
 \section{Tests}
 

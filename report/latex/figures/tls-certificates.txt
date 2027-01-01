@@ -1,0 +1,20 @@
+idp.example.com:443
+  subject=O=CSE722 Project 2 Lab, CN=idp.example.com
+  issuer=O=CSE722 Project 2 Lab, CN=CSE722 Lab Root CA
+  notBefore=Jan  1 12:22:41 2027 GMT
+  notAfter=Jun 30 12:22:41 2027 GMT
+  X509v3 Subject Alternative Name: 
+      DNS:idp.example.com
+  sha256 Fingerprint=76:EB:5B:9A:B0:8E:93:12:E8:9D:A3:28:DC:45:08:A6:21:C1:AD:D1:8D:6E:C7:8B:F5:A9:5F:25:22:3E:48:62
+  Verify return code: 0 (ok)
+
+sp.example.com:443
+  subject=O=CSE722 Project 2 Lab, CN=sp.example.com
+  issuer=O=CSE722 Project 2 Lab, CN=CSE722 Lab Root CA
+  notBefore=Jan  1 12:22:41 2027 GMT
+  notAfter=Jun 30 12:22:41 2027 GMT
+  X509v3 Subject Alternative Name: 
+      DNS:sp.example.com
+  sha256 Fingerprint=3F:75:95:A0:AD:EE:39:48:90:59:0F:96:DF:47:25:0B:A4:35:CA:04:33:98:EA:CE:FA:DF:6C:11:98:6F:E6:C4
+  Verify return code: 0 (ok)
+
