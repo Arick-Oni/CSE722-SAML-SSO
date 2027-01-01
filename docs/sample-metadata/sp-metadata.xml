@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="https://sp.example.com" validUntil="2028-01-01T12:28:56Z">
+  <md:SPSSODescriptor AuthnRequestsSigned="true" WantAssertionsSigned="true" protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">
+    <md:KeyDescriptor use="signing">
+      <ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+        <ds:X509Data>
+          <ds:X509Certificate>MIIEeDCCAuCgAwIBAgIUDHv0UvGKErH8EvmwKBCLcuCdh2swDQYJKoZIhvcNAQELBQAwRTEdMBsGA1UECgwUQ1NFNzIyIFByb2plY3QgMiBMYWIxJDAiBgNVBAMMG3NwLmV4YW1wbGUuY29tIFNBTUwgc2lnbmluZzAeFw0yNzAxMDExMjIyNDFaFw0yODAxMDExMjIyNDFaMEUxHTAbBgNVBAoMFENTRTcyMiBQcm9qZWN0IDIgTGFiMSQwIgYDVQQDDBtzcC5leGFtcGxlLmNvbSBTQU1MIHNpZ25pbmcwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQDUu/hDGA87cEpX+GU1s/cCrRs97tLZCXbPfq7wMuqHR8fsWYwqR0q94PhG76Ho6mnJqc5v1TTPdNhqhYP+7uUf/t/u/9oCqIyJEzcmEeFiCWR8KGVVMAdbpnDcK5al+2Jp6ovgxrP6tZhCaNvucV6HTEVPloEo6vXbFWkSJDVvgJu4qXgmpKQ7hPILf4/FSPc3tmLJRCjgAxIBphX2chPC2SWUM+cis//C26my5zFif4P+eMH1A0CEHGRk8AnPE8fKn4aYGN0Z8TPI1PDG54gMJjNlm9idCruGa6hWzvQ2Cwp4V3hmt/36L6zxQkO14RNG7FGXydCNnjUdGyk9HXAVnCKi5sBSG3Sqd+eemCtT/XsOIxiVne1TedfT+Y+uStQuJgGYB+3G/rdE+94aT8inpa9wb7+ukTbRlWlkrXujZ/mq8omt22wtBCX745xSElpa1o6Pl22KVeoad/Ii/19tl8B/Y9nR5vihLpHpUZtaJWeu5rYwPCVQm28Q0XsVKD0CAwEAAaNgMF4wHQYDVR0OBBYEFBAYdlVQKUIv0yndMopsg4ulNN9QMB8GA1UdIwQYMBaAFBAYdlVQKUIv0yndMopsg4ulNN9QMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgeAMA0GCSqGSIb3DQEBCwUAA4IBgQBGRbPqsQ1+ao7EC2t+WOpIJ3jxyJlz9qmQq3bpDWcL+DBJJoIE2om0s1K6us91P3ejijzqJLUj41laDM+ROEeyM0M/X/ASJBwj23DUvFdOYUq83hOAbY4n8vGU+C5aL3XRgHsbShak/mUvEGROgkh8Oc+fW4JpI6bPzO9qwRpPJdm8RV1q+qnZumVHx9TB5KxMdo4e2Nt7sVy2q3EdPV+rHyZSM8+BVq8544S69y2ATUENxyrNrVVnd1N5yH+ywJrt2qju15V+vm8wd1zvVuW5vihN4C+SCl6EuArGTKW3WZxvUORHJcra+XlIrIvcl/XbAW0jSdzQfFejyymbs1rK+1oVbb724EnMLkGZ+VK/6U7h9JE8OsH2KW/2xg3iDBCP4/DgOrIf2GVi03AD7oj17DVkCN4pKG69wqUSb2H2InzjPUHr1Ow+Dfh9LqdtcV3PzU5vzFcRZleR66yOCl0MqiH1GOoYypphVuXA5FSAxT433fDzu+mip7KHrB1nPuw=</ds:X509Certificate>
+        </ds:X509Data>
+      </ds:KeyInfo>
+    </md:KeyDescriptor>
+    <md:KeyDescriptor use="encryption">
+      <ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+        <ds:X509Data>
+          <ds:X509Certificate>MIIEfjCCAuagAwIBAgIUT5a6jyFvpJCGbOQCGCTMA+0Y93MwDQYJKoZIhvcNAQELBQAwSDEdMBsGA1UECgwUQ1NFNzIyIFByb2plY3QgMiBMYWIxJzAlBgNVBAMMHnNwLmV4YW1wbGUuY29tIFNBTUwgZW5jcnlwdGlvbjAeFw0yNzAxMDExMjIyNDFaFw0yODAxMDExMjIyNDFaMEgxHTAbBgNVBAoMFENTRTcyMiBQcm9qZWN0IDIgTGFiMScwJQYDVQQDDB5zcC5leGFtcGxlLmNvbSBTQU1MIGVuY3J5cHRpb24wggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQDAwx+2pekE7rI7OXJUl4HqDOT8G52AKP/J7KhqXKdCd29db3tufN6lNFZa2UgMCov1jYfNS9Q5t2ddDpzREzJf4U8x/aRWnn3x7kshihMYVXa4vWHLgGxAlhE/WNM3BtteY02IQRd/de+Zr4/TJuSqYPmy8MS5cp1oDrVJObbXGBixceJNvY2AVzJXUViUu0njpp0UHao8S6qLJdxNW1yIGI4K/BXQheUo+Os3Th4HSQAMRNZh0PxMl+6Va2BOtjsTnGvtX5wQ0Ko3QGgF/KMVcNm5rp+M3L5v2CElSCoNLlShJqd4WVx6KAi9eHI09CdMe+wFaGrS7TCW81PHx85kh/dOK+ZyJgMgx4Cpkmo3EKyT94ZCP+02G6URtncpTL0r/TIoRvtu+D4K/H0udTERf4ukGxe9nlSDd21icOOKoDVhmLJZJcrS8oDQVdGRywGZE5SDOqDf8wHbpfZc1SlfCAe1cfhvnwL4ZZsTIbWwHCQjhUMMLszPZA1SEaOSPmkCAwEAAaNgMF4wHQYDVR0OBBYEFFjDbKu5oAWmLyG5OEp7zveEBgrMMB8GA1UdIwQYMBaAFFjDbKu5oAWmLyG5OEp7zveEBgrMMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgUgMA0GCSqGSIb3DQEBCwUAA4IBgQA+7wFwXLX8HObgFaglY3MzgS532X7w4NllOyEqcUbc44VUL9g7UsUvcAmTHi+bc9X8rG3YrqtuvIFF+tcptY6DcEskzJl52QPtBd1YgT+j1swuY+k/VpRBjJRNvOgi2ihpL4TRMvxVh5m0uEsM7B61qImcSDt9aLxRjOk77f/DFLs3lZ9Q/oGH+N+cD80mWPSQuljl81UqeTdgSwE5dkD96b04FPX/UsoQPgNB5zaRRdOo6oHqheSr9jhJS89ZHHtdEvjUVMx0Vf5JqXIw1mHabPkm7zIZT1GPjTPhjLgB2eaQE1V2H8RfwAu1hfxgvzM4fJRDIprWbg/r90SukLkris99uPnf8tZx6JmSsv1zzXP2rfC5oqHz9E30iVHLJdJaKT8lqaH/I376MW64xy7dOSWg6XLsOJEKGsRxtYvkh7eWRDn+OxAQmXXXd7NIfgcmCb+hxCPC6Yhy1wNLDud98rFTwXCRPAWW/OrfC+ihiTCEcCF0+kFPQJiHgjCwqCM=</ds:X509Certificate>
+        </ds:X509Data>
+      </ds:KeyInfo>
+      <md:EncryptionMethod Algorithm="http://www.w3.org/2009/xmlenc11#aes256-gcm"/>
+      <md:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p"/>
+    </md:KeyDescriptor>
+    <md:NameIDFormat>urn:oasis:names:tc:SAML:2.0:nameid-format:persistent</md:NameIDFormat>
+    <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://sp.example.com/acs" index="0" isDefault="true"/>
+  </md:SPSSODescriptor>
+</md:EntityDescriptor>

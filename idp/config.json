@@ -1,0 +1,10 @@
+{
+  "entity_id": "https://idp.example.com",
+  "base_url": "https://idp.example.com",
+  "host": "idp.example.com",
+  "listen_ip": "127.0.0.2",
+  "sso_path": "/sso",
+  "metadata_valid_days": 365,
+  "assertion_lifetime_seconds": 300,
+  "session_lifetime_seconds": 3600
+}

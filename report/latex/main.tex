@@ -1,0 +1,500 @@
+% CSE722 Project 2 report. Compile with pdfLaTeX (Overleaf default), twice for references.
+%
+% Screenshots: save yours as figures/shot1.png ... figures/shot6.png.
+% Each yellow box is replaced by the picture as soon as the file exists.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{msc}        % message sequence chart
+\usepackage{adjustbox}
+\usepackage{cryptocode} % two-party protocol figure
+\usepackage[hidelinks]{hyperref}
+\definecolor{navy}{HTML}{1F3864}
+\captionsetup{font=small,labelfont=bf}
+\SetKwInOut{Input}{Input}
+
+% ---- fill these in ----
+\newcommand{\repolink}{\url{https://github.com/Arick-Oni/CSE722-SAML-SSO}}
+\newcommand{\contribution}{\todo{what each group member did, in your own words}}
+% -----------------------
+
+\newcommand{\todo}[1]{\colorbox{yellow}{[TODO: #1]}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=2em
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
+  backgroundcolor=\color{black!4},frame=single,rulecolor=\color{black!20}}
+
+% \shot{number}{what to capture}{caption}
+\newcommand{\shot}[3]{%
+  \begin{figure}[H]\centering
+  \IfFileExists{figures/shot#1.png}%
+    {\includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{figures/shot#1.png}}%
+    {\fcolorbox{black!40}{yellow!25}{\parbox{0.9\linewidth}{\vspace{8pt}\textbf{TODO, figures/shot#1.png:} #2\vspace{8pt}}}}%
+  \caption{#3}\end{figure}}
+
+% protocol notation used in the course
+\newcommand{\Sig}[2]{\mathrm{Sig}_{SK_{#1}}(#2)}
+\newcommand{\Enc}[2]{\{#1\}_{#2}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\Large\color{navy} CSE722 -- Cryptographic Protocols, Fall 2026\par}
+  \vspace{1cm}
+  {\Huge\bfseries\color{navy} Project 2: SAML 2.0\\[4pt] Federated Single Sign-On\par}
+  \vspace{0.6cm}
+  {\large\itshape Protocol specification, deployment and captured evidence\par}
+  \vspace{2cm}
+  {\large\bfseries Section 01\par}
+  \vspace{0.4cm}
+  {\large Arick Sarkar (ID: 22101016)\par}
+  {\large Sharmin Ahmed Nova (ID: 22101028)\par}
+  \vspace{2cm}
+  {\bfseries GitHub repository:} \repolink\par
+  \vspace{0.3cm}
+  Submission date: 1 January 2027
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{What was built}
+
+The project is a SAML 2.0 federation with one identity provider (IdP), \url{https://idp.example.com}, and one service provider (SP), \url{https://sp.example.com}. The SP hosts two protected services, \code{/service1} and \code{/service2}. A user who opens either one without a session is sent to the IdP, and after one login can use both.
+
+The IdP and the SP run as two separate processes on Windows 11, at 127.0.0.2 and 127.0.0.3. The names are resolved through the hosts file. Each process has its own configuration, keys and folder of trusted metadata, and the only data they share are the messages and metadata described below.
+
+The SP uses the python3-saml library to create AuthnRequests and validate Responses. The IdP is a small Flask application that builds its messages with lxml and uses xmlsec (the XML Security Library) for XML signatures and encryption. It has two test users, alice and bob, whose passwords are stored as salted scrypt hashes.
+
+All three bonus items are implemented: the AuthnRequest is signed, the assertion is signed and then encrypted with the certificate from the SP metadata, and the TLS traffic was captured.
+
+\section{Keys and certificates}
+
+Six RSA key pairs are used. No key has two jobs, and the SAML keys are different from the TLS keys.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{P{3.5cm}P{1.3cm}YP{4.2cm}}
+\toprule
+\textbf{Key pair} & \textbf{Held by} & \textbf{Used for} & \textbf{Trusted because}\\
+\midrule
+CA (3072 bit) & Lab CA & Signing the two TLS certificates only & Imported into the browser\\
+IdP TLS (2048 bit) & IdP & HTTPS for idp.example.com & Signed by the lab CA\\
+SP TLS (2048 bit) & SP & HTTPS for sp.example.com & Signed by the lab CA\\
+IdP signing (3072 bit) & IdP & Signing Assertions and Responses & Certificate is in the IdP metadata\\
+SP signing (3072 bit) & SP & Signing AuthnRequests & Certificate is in the SP metadata\\
+SP encryption (3072 bit) & SP & Decrypting the AES key of each assertion; the IdP encrypts with the certificate & Certificate is in the SP metadata\\
+\bottomrule
+\end{tabularx}
+\caption{Keys and what each is used for.}
+\end{table}
+
+The TLS keys protect one connection, between the browser and one server. They end at that server. The SAML keys protect the message itself, which travels through the browser from one server to the other. This is why TLS alone is not enough: without a SAML signature, the user who controls the browser could change the username in the assertion before passing it on.
+
+The SAML certificates are self-signed. No CA is needed for them because each side trusts the exact certificate it received in the metadata. The lab CA has a name constraint for example.com, so importing it into a browser does not let it vouch for other sites.
+
+\subsection{HTTPS only}
+
+Both servers accept TLS 1.2 and 1.3 and refuse TLS 1.1. Port 80 serves no content: GET requests get a 301 redirect to HTTPS, and POST requests get a 403, so a form is never processed over plain HTTP.
+
+\section{Protocol specification}
+
+\subsection{Message sequence and bindings}
+
+Figure~\ref{fig:seq} gives the complete protocol as a message sequence chart. Action boxes show what each side computes or checks.
+
+\begin{figure}[p]\centering
+\setmscvalues{small}
+\setlength{\instdist}{6.2cm}
+\setlength{\actionwidth}{5.3cm}
+\setlength{\actionheight}{0.65cm}
+\setlength{\conditionheight}{0.6cm}
+\setlength{\levelheight}{0.74cm}
+\setlength{\topheaddist}{1.3cm}
+\setlength{\envinstdist}{3.2cm}
+\begin{adjustbox}{max width=\textwidth,max totalheight=0.9\textheight}
+\begin{msc}{SAML 2.0 Web Browser SSO}
+\declinst{u}{Browser}{user}
+\declinst{s}{SP}{sp.example.com}
+\declinst{i}{IdP}{idp.example.com}
+\condition{Service A: no session anywhere}{u,s,i}
+\nextlevel[2]
+\mess{1. GET /service1}{u}{s}
+\nextlevel
+\action{create and sign AuthnRequest}{s}
+\nextlevel[2]
+\mess{2. 302 redirect: $M_1, R, \Sig{S}{M_1,R}$}{s}{u}
+\nextlevel
+\mess{3. GET /sso: $M_1, R, \Sig{S}{M_1,R}$}{u}[0.24]{i}
+\nextlevel
+\action{verify AuthnRequest}{i}
+\nextlevel[2]
+\mess{4. login page}{i}[0.76]{u}
+\nextlevel
+\mess{5. POST username, password}{u}[0.24]{i}
+\nextlevel
+\action{sign, encrypt, sign}{i}
+\nextlevel[2]
+\mess{6. form: $M_2, \Sig{I}{M_2}, R$; cookie}{i}[0.76]{u}
+\nextlevel
+\mess{7. POST /acs (HTTP-POST)}{u}{s}
+\nextlevel
+\action{decrypt, run all checks}{s}
+\nextlevel[2]
+\mess{8. Service A, attributes}{s}{u}
+\nextlevel
+\condition{Service B: IdP session exists}{u,s,i}
+\nextlevel[2]
+\mess{9. GET /service2}{u}{s}
+\nextlevel
+\mess{10. 302 redirect: new signed AuthnRequest}{s}{u}
+\nextlevel
+\mess{11. GET /sso with IdP session cookie}{u}[0.24]{i}
+\nextlevel
+\action{verify; session found}{i}
+\nextlevel[2]
+\mess{12. form: new signed Response}{i}[0.76]{u}
+\nextlevel
+\mess{13. POST /acs}{u}{s}
+\nextlevel
+\action{decrypt, run all checks}{s}
+\nextlevel[2]
+\mess{14. Service B, attributes}{s}{u}
+\nextlevel
+\end{msc}
+\end{adjustbox}
+\caption{Message sequence chart for Service A (1 to 8) and Service B (9 to 14). The symbols are defined in Section~\ref{sec:ab}.}
+\label{fig:seq}
+\end{figure}
+
+Two bindings are used. The AuthnRequest uses \textbf{HTTP-Redirect}: the XML is compressed with DEFLATE, base64-encoded and URL-encoded into the query string. The Response uses \textbf{HTTP-POST}: the XML is base64-encoded in a hidden form field, which the browser submits to the SP. The Response is too long for a URL, which is why it is posted.
+
+\code{RelayState} is a random value that the SP creates for each login. The SP stores which service the user wanted under that value, so the page to return to is never taken from the message.
+
+\subsection{Alice--Bob notation}\label{sec:ab}
+
+$U$ is the user's browser, $S$ the SP and $I$ the IdP. $N_S$ is the request ID and $N_A$ the assertion ID; both are fresh random values. $T_S$ is the time of the request, $T_1$ and $T_2$ are the limits of the assertion's validity, and $R$ is the RelayState. $SK_S$ and $SK_I$ are the signing keys, $PK_S^{e}$ is the SP's public encryption key, and $K$ is a new AES key. Every message is also protected by TLS.
+
+\begin{align*}
+1.\quad & U \to S: && \text{GET /service1}\\
+2.\quad & S \to U: && M_1,\ R,\ \Sig{S}{M_1, R} \qquad M_1 = ID_S,\ ID_I,\ N_S,\ T_S,\ \mathit{ACS}\\
+3.\quad & U \to I: && M_1,\ R,\ \Sig{S}{M_1, R}\\
+4.\quad & I \to U: && \text{login page}\\
+5.\quad & U \to I: && \mathit{username},\ \mathit{password}\\
+6.\quad & I \to U: && M_2,\ \Sig{I}{M_2},\ R \qquad M_2 = ID_I,\ N_S,\ C\\
+7.\quad & U \to S: && M_2,\ \Sig{I}{M_2},\ R\\
+8.\quad & S \to U: && \text{Service A}
+\end{align*}
+where
+\begin{align*}
+A &= ID_I,\ ID_S,\ N_S,\ N_A,\ T_1,\ T_2,\ \mathit{user},\ \mathit{attributes}\\
+C &= \Enc{A,\ \Sig{I}{A}}{K},\ \Enc{K}{PK_S^{e}}
+\end{align*}
+
+For Service B, messages 1 to 3 and 6 to 8 are repeated with new values of $N_S$, $N_A$, $R$ and $K$. Messages 4 and 5 are replaced by the IdP session cookie that $U$ sends with message 3.
+
+Figure~\ref{fig:crypto} shows the protection of the assertion between the IdP and the SP. The browser only carries the message.
+
+\begin{figure}[H]\centering\small
+\pseudocode{%
+  \textbf{IdP} \< \< \textbf{SP} \\[0.1\baselineskip][\hline]
+  \<\< \\[-0.5\baselineskip]
+  \text{has } SK_I,\ PK_S^{e} \text{ (SP metadata)} \< \< \text{has } SK_S^{e},\ PK_I \text{ (IdP metadata)} \\
+  s_1 \gets \Sig{I}{A} \< \< \\
+  K \gets \{0,1\}^{256} \< \< \\
+  C \gets \Enc{A, s_1}{K},\ \Enc{K}{PK_S^{e}} \< \< \\
+  s_2 \gets \Sig{I}{ID_I, N_S, C} \< \< \\
+  \< \sendmessageright*[3cm]{ID_I, N_S, C, s_2} \< \\
+  \< \< K \gets \text{decrypt with } SK_S^{e} \\
+  \< \< A, s_1 \gets \text{decrypt with } K \\
+  \< \< \text{check } N_S,\ T_1,\ T_2,\ ID_I,\ ID_S \\
+  \< \< \text{check } s_2 \text{ and } s_1 \text{ with } PK_I
+}
+\caption{Sign, encrypt, sign: how the assertion is protected.}
+\label{fig:crypto}
+\end{figure}
+
+This notation does not show every check. The full lists are in Algorithms~\ref{alg:idp} and~\ref{alg:sp}.
+
+\subsection{AuthnRequest}
+
+This is the request captured in the test run:
+
+\lstinputlisting{figures/authnrequest-a.xml}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{P{6.2cm}Y}
+\toprule
+\textbf{Field} & \textbf{Purpose}\\
+\midrule
+\code{ID} & Identifies the request. The Response must repeat it in \code{InResponseTo}\\
+\code{IssueInstant} & The IdP refuses requests older than five minutes\\
+\code{Destination} & The IdP endpoint this request was made for\\
+\code{AssertionConsumerServiceURL} & Where the Response should go. The IdP accepts only a URL listed in the SP metadata\\
+\code{Issuer} & The SP's entity ID\\
+\code{NameIDPolicy} & Asks for a persistent identifier that is not the username\\
+\bottomrule
+\end{tabularx}
+\caption{Main contents of the AuthnRequest.}
+\end{table}
+
+\subsection{Response and assertion}
+
+The Response contains its own ID, IssueInstant, Destination, InResponseTo, Issuer and Status, then the signature, then an \code{EncryptedAssertion}. After decryption, the assertion contains:
+
+\begin{itemize}
+\item \textbf{Subject:} a persistent NameID, and a bearer confirmation with Recipient (the ACS URL), InResponseTo and NotOnOrAfter.
+\item \textbf{Conditions:} NotBefore and NotOnOrAfter (a five-minute lifetime), and an AudienceRestriction naming \url{https://sp.example.com}.
+\item \textbf{AuthnStatement:} when the password was entered (AuthnInstant), and the IdP session (SessionIndex).
+\item \textbf{AttributeStatement:} username, email, displayName and role.
+\end{itemize}
+
+\subsection{What is signed and encrypted}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{P{2.5cm}YP{3.9cm}P{4cm}}
+\toprule
+\textbf{Item} & \textbf{Protection} & \textbf{Algorithm} & \textbf{Verified or opened with}\\
+\midrule
+AuthnRequest & Signature in the URL, over \code{SAMLRequest}, \code{RelayState} and \code{SigAlg} & RSA-SHA256 (PKCS\#1 v1.5) & SP signing certificate from the SP metadata\\
+Assertion & Enveloped XML signature & RSA-SHA256, SHA-256 digest & IdP signing certificate from the IdP metadata\\
+Assertion, after signing & Encrypted content & AES-256-GCM, new key each time & The AES key below\\
+AES key & Encrypted key & RSA-OAEP & SP encryption private key\\
+Response & Enveloped XML signature, over the ciphertext as well & RSA-SHA256, SHA-256 digest & IdP signing certificate from the IdP metadata\\
+\bottomrule
+\end{tabularx}
+\caption{Protection of each message.}
+\end{table}
+
+With HTTP-Redirect the signature is not inside the XML. It is the \code{Signature} parameter and covers the exact URL-encoded text of the other parameters, so the IdP checks the raw query string and not re-encoded values.
+
+The order is sign, then encrypt, then sign the Response around the ciphertext. The inner signature stays valid after decryption and is hidden from the browser. The outer signature lets the SP detect any change to the Response as it was sent. AES-GCM was chosen over the older AES-CBC because it also detects changes to the ciphertext; CBC in XML Encryption has a known practical attack~\cite{jager}.
+
+\subsection{Canonicalization and the XML signature}
+
+The same XML can be written in different ways. For example, \code{<T a="1" b="2">} and \code{<T b="2" a="1">} mean the same, but their hashes differ. A parser on the way could therefore break a signature without changing the meaning. Canonicalization (C14N) solves this by turning the XML into one fixed form before hashing. This project uses Exclusive C14N, which also leaves out namespace declarations that the signed element does not use. The assertion can then be moved out of the Response and still verify.
+
+\textbf{Signing} an element $E$ (the assertion, or the Response) at the IdP:
+\begin{enumerate}
+\item Compute $\mathit{DigestValue} = H(\mathrm{C14N}(E))$ with SHA-256.
+\item Build \code{SignedInfo}, which holds the algorithm names, the DigestValue, and a \code{Reference} to $E$ by its ID.
+\item Compute $\mathit{SignatureValue} = \Sig{I}{\mathrm{C14N}(\mathit{SignedInfo})}$.
+\end{enumerate}
+
+\textbf{Verifying} at the SP:
+\begin{enumerate}
+\item Take the IdP's public key from the imported metadata, not from the \code{KeyInfo} in the message.
+\item Verify SignatureValue over $\mathrm{C14N}(\mathit{SignedInfo})$. This shows that the IdP approved the DigestValue.
+\item Remove the \code{Signature} element from $E$ (the enveloped-signature transform), compute $H(\mathrm{C14N}(E))$ again, and compare it with DigestValue. This shows that $E$ was not changed.
+\end{enumerate}
+
+Both steps are needed. The signature covers only \code{SignedInfo}, and the digest is what connects it to the content. The third step was repeated by hand on the captured Response, and the result was equal to the DigestValue in the message:
+
+\begin{center}\small\code{1x7aiXDrR2smIcSz2pZWUltiRW4DZDVIe4xOwJgG92w=}\end{center}
+
+\subsection{Checks at the IdP and the SP}
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\Input{query string with SAMLRequest, RelayState, SigAlg, Signature}
+\lIf{no SP metadata has been imported}{refuse}
+\lIf{Signature is missing or SigAlg is not RSA-SHA256}{refuse}
+\lIf{Signature is not valid over the raw query string under the SP certificate from the metadata}{refuse}
+Decode and decompress SAMLRequest\;
+\lIf{Issuer is not the entity ID in the SP metadata}{refuse}
+\lIf{Destination is not this IdP's SSO URL}{refuse}
+\lIf{IssueInstant is older than 5 minutes or in the future}{refuse}
+\lIf{the ACS URL is not in the SP metadata}{refuse}
+\lIf{the request ID was used before}{refuse}
+\eIf{the browser has a valid IdP session}{
+  send a new signed Response\tcp*{single sign-on}
+}{
+  show the login page and continue after a correct password\;
+}
+\caption{IdP: processing an AuthnRequest}
+\label{alg:idp}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\Input{SAMLResponse, RelayState, SP session cookie}
+\lIf{RelayState does not belong to a login waiting in this browser session}{refuse}
+Remove the waiting login, so that RelayState works once\;
+\lIf{the assertion is not encrypted or cannot be decrypted with the SP's private key}{refuse}
+\lIf{InResponseTo is not the ID of the request that was sent}{refuse}
+\lIf{the current time is outside NotBefore and NotOnOrAfter}{refuse}
+\lIf{Destination or Recipient is not the ACS URL}{refuse}
+\lIf{Audience is not \textnormal{https://sp.example.com}}{refuse}
+\lIf{Issuer is not \textnormal{https://idp.example.com}}{refuse}
+\lIf{the Response signature is not valid under the IdP certificate from the metadata}{refuse}
+\lIf{the assertion signature is not valid under the same certificate}{refuse}
+\lIf{the assertion ID was used before}{refuse}
+Create the login for the service and change the session ID\;
+\caption{SP: processing a Response}
+\label{alg:sp}
+\end{algorithm}
+
+One failed check is enough to refuse the message, and no service session is created before all of them have passed. For this reason it does no harm that python3-saml checks the signatures after the other fields. For the time check, python3-saml allows five minutes of clock difference.
+
+\section{Federation through metadata}
+
+Neither side has the other's certificate or endpoint in its configuration. Both come from the imported metadata file. The folder of imported metadata is each side's \textbf{Trust Anchor List (TAL)}: the IdP answers only an SP whose metadata is in its list, and the SP accepts assertions only from an IdP whose metadata is in its list. Here each list has one entry.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{P{2.6cm}YY}
+\toprule
+ & \textbf{IdP metadata, imported into the SP} & \textbf{SP metadata, imported into the IdP}\\
+\midrule
+Entity ID & \url{https://idp.example.com} & \url{https://sp.example.com}\\
+Endpoint & SSO: \url{https://idp.example.com/sso}, HTTP-Redirect & ACS: \url{https://sp.example.com/acs}, HTTP-POST\\
+Certificates & Signing & Signing and encryption, as two KeyDescriptors\\
+Flags & WantAuthnRequestsSigned & AuthnRequestsSigned, WantAssertionsSigned\\
+Expiry & validUntil, one year & validUntil, one year\\
+Used by the receiver to & Know where to send users, check the Issuer, verify signatures & Verify AuthnRequests, limit where Responses go, set the Audience, encrypt assertions\\
+\bottomrule
+\end{tabularx}
+\caption{Contents and use of the two metadata files.}
+\end{table}
+
+The script \code{exchange\_metadata.py} performs the exchange. It downloads each file over HTTPS, checks the entity ID and expiry date, prints the SHA-256 fingerprint of every certificate, and imports the files after confirmation. Comparing the fingerprints over a separate channel matters, because whoever can replace the metadata can replace the trusted key.
+
+\subsection{When metadata or certificates do not match}
+
+Each case below was produced on purpose in the automated tests.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{YY}
+\toprule
+\textbf{Situation} & \textbf{Result}\\
+\midrule
+No metadata imported at the IdP & IdP refuses: import the SP metadata first\\
+No metadata, or a wrong entity ID, at the SP & SP cannot start a login and returns 503\\
+SP signs with a key that is not in the metadata the IdP has & IdP refuses the AuthnRequest: signature does not match the certificate in the SP metadata\\
+IdP signs with a key that is not in the metadata the SP has & SP refuses: ``Signature validation failed''\\
+IdP has an old SP encryption certificate & SP refuses: ``failed to decrypt''\\
+\bottomrule
+\end{tabularx}
+\caption{Results of mismatched metadata.}
+\end{table}
+
+This also shows what key replacement requires: new metadata must reach the other side before the old key is retired.
+
+\section{Single sign-on from Service A to Service B}
+
+There are two kinds of session. The \textbf{IdP session} is a cookie for idp.example.com that is set when the password is accepted. The \textbf{SP session} is a cookie for sp.example.com. In it, the SP records a separate login for each service.
+
+When the user opens Service B, the SP finds no login for that service and sends a new signed AuthnRequest. The browser carries its IdP session cookie along with it. The IdP recognizes the session, skips the password page and immediately returns a new signed assertion. The SP checks it exactly as it checked the first one and opens Service B.
+
+The captured browser trace shows this. Service A needed a login page and a password (lines 4 and 5); Service B did not:
+
+\lstinputlisting[basicstyle=\ttfamily\scriptsize]{figures/browser-trace.txt}
+
+The service pages confirm it. Service B has a new assertion ID, but the same ``Password entered at'' time and the same IdP session index as Service A.
+
+An SP could also share one login between both services, and then Service B would open with no SAML traffic at all. Separate logins were chosen so that the second request really goes through the IdP, as it would if the two services belonged to different SPs.
+
+\section{Screenshots}
+
+\subsection{SAML messages}
+
+\shot{1}{SAML-tracer, the GET to idp.example.com/sso, SAML tab: decoded AuthnRequest.}{Decoded AuthnRequest in SAML-tracer.}
+\shot{2}{SAML-tracer, same row, Parameters tab: SAMLRequest, RelayState, SigAlg and Signature.}{The AuthnRequest is signed: SigAlg and Signature parameters.}
+\shot{3}{SAML-tracer, the POST to sp.example.com/acs, SAML tab: ds:Signature and EncryptedAssertion both visible.}{Signed Response. The assertion appears only as ciphertext.}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.78\textheight]{figures/auto-3-decrypted-assertion.png}
+\caption{A login at the SP: released attributes, and the assertion with its signature after decryption. Taken in an automated Edge session.}
+\end{figure}
+
+The XML in the last figure is printed by the SP application after decryption, so that the inner signature can be shown in this report. In the SAML messages that pass through the browser, the assertion is only ciphertext. The setting \code{show\_decrypted\_assertion} turns this view off.
+
+\subsection{SSO to both services}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\linewidth]{figures/auto-1-login.png}
+\caption{IdP login page shown when Service A is opened without a session. Taken in an automated Edge session.}
+\end{figure}
+\shot{4}{Service A in your browser after login, with the address bar visible.}{Service A after login.}
+\shot{5}{Service B opened from the Service A link, address bar visible, ideally with the SAML-tracer list beside it showing no /login row for the second login.}{Service B opened without a second login.}
+
+\subsection{TLS traffic}
+
+\shot{6}{Wireshark, filter: tls and (ip.addr == 127.0.0.2 or ip.addr == 127.0.0.3). Show Client Hello, Server Hello and Application Data.}{TLS traffic between the browser and both servers, captured during the automated session.}
+
+Wireshark shows the server name in the Client Hello and then only encrypted Application Data. The connection uses TLS 1.3, which also encrypts the server certificate, so the certificate does not appear in the capture. A search of the capture file from the automated session for the username found nothing.
+
+\section{Tests}
+
+The protocol test suite has 28 tests, and all pass. Apart from the normal flow, it sends deliberately bad messages and checks that each is refused for the right reason:
+
+\begin{itemize}
+\item \textbf{IdP:} unsigned, altered, replayed and expired AuthnRequests; wrong or missing SP metadata; wrong passwords and repeated failures.
+\item \textbf{SP:} wrong signing key, unsigned Response, unsigned assertion, unencrypted assertion, altered ciphertext, wrong audience, wrong issuer, expired, not yet valid, wrong or missing InResponseTo, wrong destination, replay, and a Response delivered to a different browser.
+\end{itemize}
+
+A second script makes 18 checks against the running servers over real TLS. They cover certificate validation, refusal of TLS 1.1, the HTTP redirect, and the full login with SSO. All pass.
+
+\subsection{Limits}
+
+\begin{itemize}
+\item The IdP was written for this project. A production system should use a maintained product.
+\item Logout clears only the local session at each side. SAML Single Logout is not implemented.
+\item Sessions are kept in memory, and private key files are not password-protected.
+\item Showing the decrypted assertion on the service page is for this report and would be turned off in real use.
+\end{itemize}
+
+\section{Running it}
+
+Full instructions for Windows 11 are in \code{README.md}. In short:
+
+\begin{enumerate}
+\item Run \code{setup.ps1}.
+\item Run \code{scripts\textbackslash add-hosts.ps1} as Administrator.
+\item Run \code{start.ps1}, then \code{scripts\textbackslash exchange\_metadata.py}.
+\item Import \code{ca\textbackslash ca.crt} into the browser.
+\item Open \url{https://sp.example.com/service1}.
+\end{enumerate}
+
+\section{Contributions and use of an LLM}
+
+The code, tests, setup instructions and the first draft of this report were written by Claude (Anthropic, Claude Opus 5.6, through Claude Code) from the assignment text~\cite{claude}. Claude also ran the automated tests and the automated browser session, and took the Wireshark screenshot.
+
+\contribution
+
+\section{Conclusion}
+
+The deployment covers all seven steps of the specification and the bonus items. The IdP and the SP trust each other only through exchanged metadata. Every AuthnRequest is signed. Every assertion is signed, encrypted for the SP, and sent inside a signed Response. One login at the IdP opens both services, and the trace shows that the second service is reached with a new assertion and without a second login. The tests show that altered, expired, replayed and misdirected messages are refused, as are messages from an entity whose certificate does not match the metadata.
+
+\begin{thebibliography}{99}
+\bibitem{core} OASIS, \emph{Assertions and Protocols for the OASIS Security Assertion Markup Language (SAML) V2.0}, March 2005.
+\bibitem{bind} OASIS, \emph{Bindings for SAML V2.0}, \emph{Profiles for SAML V2.0} and \emph{Metadata for SAML V2.0}, March 2005.
+\bibitem{xmldsig} W3C, \emph{XML Signature Syntax and Processing}.
+\bibitem{xmlenc} W3C, \emph{XML Encryption Syntax and Processing Version 1.1}.
+\bibitem{c14n} W3C, \emph{Exclusive XML Canonicalization Version 1.0}.
+\bibitem{jager} T. Jager and J. Somorovsky, ``How to Break XML Encryption'', ACM CCS 2011.
+\bibitem{libs} Software: python3-saml 1.16.0 (SAML-Toolkits), python-xmlsec 1.3.18, lxml 6.2.1, Flask 3.1.3, cheroot 11.1.2, cryptography 51.0.1.
+\bibitem{claude} Anthropic, Claude (LLM assistant). Use described in the section on contributions.
+\bibitem{latex} LaTeX packages \code{msc}, \code{cryptocode} and \code{algorithm2e}, from CTAN. \url{https://ctan.org/}
+\bibitem{lectures} CSE722 lectures on federated identity management and SAML, BRAC University, 8 December 2026.
+\end{thebibliography}
+
+\end{document}

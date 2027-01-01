@@ -1,0 +1,13 @@
+Service A
+ 1 GET  http://sp.example.com/service1 [] -> 301 Location: https://sp.example.com/service1
+ 2 GET  https://sp.example.com/service1 [] -> 302 Location: https://idp.example.com/sso
+ 3 GET  https://idp.example.com/sso [SAMLRequest, RelayState, Signature, SigAlg] -> 303 Location: /login
+ 4 GET  https://idp.example.com/login [txn] -> 200
+ 5 POST https://idp.example.com/login [txn, username, password] -> 200
+ 6 POST https://sp.example.com/acs [SAMLResponse, RelayState] -> 303 Location: /service1
+ 7 GET  https://sp.example.com/service1 [] -> 200
+Service B
+ 8 GET  https://sp.example.com/service2 [] -> 302 Location: https://idp.example.com/sso
+ 9 GET  https://idp.example.com/sso [SAMLRequest, RelayState, Signature, SigAlg] -> 200
+10 POST https://sp.example.com/acs [SAMLResponse, RelayState] -> 303 Location: /service2
+11 GET  https://sp.example.com/service2 [] -> 200

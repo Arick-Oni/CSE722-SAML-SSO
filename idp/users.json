@@ -1,0 +1,14 @@
+{
+  "alice": {
+    "password_hash": "scrypt:32768:8:1$7oDd8vBywXOHAEwq$5e4e4c0a9117860d3317441a23ae00684ee9e3c45acec61b8a21d6d00227f45a474ddee73ae92019cc2915977a5a1fd4ff709a207a62112d53ea68cd00a3c934",
+    "email": "alice@example.com",
+    "displayName": "Alice Rahman",
+    "role": "student"
+  },
+  "bob": {
+    "password_hash": "scrypt:32768:8:1$jKtZ0efHHC2ueJkZ$a0e91fc5548d1b4ce68bdaedc76ca8ef9c616f7d147b8a508b8278daf245257119762c580332c2a83b9f6364a609b0bbaed427d058f7a1d7acfef519920250f6",
+    "email": "bob@example.com",
+    "displayName": "Bob Karim",
+    "role": "faculty"
+  }
+}

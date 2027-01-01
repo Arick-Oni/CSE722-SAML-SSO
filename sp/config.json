@@ -1,0 +1,15 @@
+{
+  "entity_id": "https://sp.example.com",
+  "base_url": "https://sp.example.com",
+  "host": "sp.example.com",
+  "listen_ip": "127.0.0.3",
+  "acs_path": "/acs",
+  "trusted_idp_entity_id": "https://idp.example.com",
+  "metadata_valid_days": 365,
+  "session_lifetime_seconds": 1800,
+  "show_decrypted_assertion": true,
+  "services": {
+    "service1": "Service A - Course Records",
+    "service2": "Service B - Library Portal"
+  }
+}
